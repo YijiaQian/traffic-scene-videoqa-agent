@@ -11,3 +11,12 @@ __pycache__
 /work_dirs*
 .DS_Store
 ._*
+
+# --- dev cleanup additions ---
+runs/
+outputs_*/
+memorybank/
+ffmpeg-*-static/
+*.pt
+*.pth
+*.ckpt
