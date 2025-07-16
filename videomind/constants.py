@@ -13,12 +13,21 @@ PLANNER_PROMPT = (
     'You have access to the following tools:\n\n'
     'Grounder: Accepts a text query and localize the relevant video segment according to the query.\n'
     'Verifier: A tool supporting grounder by verifying the reliability of its outputs.\n'
-    'Answerer: Answer a given question directly based on the whole video or a cropped video segment.\n\n'
+    'Answerer: Answer a given question directly based on the whole video or a cropped video segment.\n'
+    "Localizer: Given a single 4-tuple (c, f_n, x, y), return [(c, f_0, x₀, y₀), (c, f_1, x₁, y₁)] where the second element is the object's centre "
+    "in the first and last frames of its trajectory..\n"
+    "  **The 4-tuple must be copied verbatim from the question.**\n\n"
+    "When the question explicitly asks for the first-/last-frame location of an object "
+    "or uses phrases like 'standardized spatiotemporal localization', choose **Localizer**.\n\n"
     'Your response must be a list in JSON format. '
-    'A valid plan for reasoning could be "grounder, verifier, answer", "grounder, verifier", or "answerer", depending on the given question. '
-    'Please see an example for the format below.\n\n'
-    '[{{"type": "grounder", "value": "<text query>"}}, {{"type": "verifier"}}, {{"type": "answerer"}}]\n\n'
-    'Note that only the grounder can accept an argument called "value", which is the text query used for grounding. '
+    'A valid plan for reasoning could be "grounder, verifier, answer", "grounder, verifier", "localizer", or "answerer", depending on the given question.'
+    'Please see examples for the format below.\n\n'
+    '[{{"type": "grounder", "value": "<text query>"}}, {{"type": "verifier"}}, {{"type": "answerer"}}]\n'
+    "or\n"
+    "[{{\"type\":\"localizer\",\"value\":\"(c4, 0.66, 0.21, 0.36)\"}}]\n\n"
+    "Note: the keys `type` and `value` are case-sensitive; "
+    "`value` is allowed for **grounder** and **localizer** only, "
+    "**and for localizer it MUST be the 4-tuple string taken from the question.**\n\n"
     "Now I give you the question: '{}'. "
     'Please think carefully and respond with your plan in JSON directly.')
 
