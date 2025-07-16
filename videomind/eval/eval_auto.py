@@ -7,6 +7,22 @@ import torch
 from nncore.ops import temporal_area, temporal_intersection, temporal_iof, temporal_iou
 from tabulate import tabulate
 
+def check_yesno(gt, response):
+    """
+    支持长句 GT，如 'Yes, there are …'；response 也只看首词
+    """
+    if not gt:
+        return None                      # 标注缺失
+
+    gt_word = gt.lower().split()[0].strip('().,')
+    if gt_word not in ('yes', 'no'):
+        return None                      # 标注不是 yes/no
+
+    pred_word = response.lower().split()[0].strip('().,')
+    if pred_word not in ('yes', 'no'):
+        return False                     # 回复首词不是 yes/no
+
+    return gt_word == pred_word
 
 class SafeInt(int):
 
@@ -190,12 +206,46 @@ if __name__ == '__main__':
                     tab_ans[t][0] += 1
                 tab_ans_all[0] += 1
 
-                correct = check_ans(sample['options'], sample['ans'], sample['response'])
+                # correct = check_ans(sample['options'], sample['ans'], sample['response'])
 
+                # if correct:
+                #     for t in task:
+                #         tab_ans[t][2] += 1
+                #     tab_ans_all[2] += 1
+                #     if iou_hit[0]:
+                #         for t in task:
+                #             tab_ans[t][3] += 1
+                #         tab_ans_all[3] += 1
+                #     if iop_hit:
+                #         for t in task:
+                #             tab_ans[t][4] += 1
+                #         tab_ans_all[4] += 1
+                #     for i in range(1, len(iou_hit)):
+                #         if iou_hit[i]:
+                #             for t in task:
+                #                 tab_ans[t][i + 4] += 1
+                #             tab_ans_all[i + 4] += 1
+                # elif correct is None:
+                #     for t in task:
+                #         tab_ans[t][1] += 1
+                #     tab_ans_all[1] += 1
+                # ---------- ① 选择题 ----------
+                if all(k in sample for k in ('options', 'ans')) and sample['options']:
+                    correct = check_ans(sample['options'], sample['ans'], sample['response'])
+
+                # ---------- ② Yes / No ----------
+                else:
+                    # 标注里的期望答案，可用 'answer' 或 'ans' 均可
+                    gt = sample.get('answer') or sample.get('ans')
+                    correct = check_yesno(gt, sample['response'])
+
+                # ---------- ③ 累计指标 ----------
                 if correct:
                     for t in task:
-                        tab_ans[t][2] += 1
+                        tab_ans[t][2] += 1          # 正确计入
                     tab_ans_all[2] += 1
+
+                    # 与 IoU / IoP 的联表统计保持不变
                     if iou_hit[0]:
                         for t in task:
                             tab_ans[t][3] += 1
@@ -209,11 +259,18 @@ if __name__ == '__main__':
                             for t in task:
                                 tab_ans[t][i + 4] += 1
                             tab_ans_all[i + 4] += 1
+
                 elif correct is None:
+                    # 无法判断（例如标注缺失）→ 计入 Failed
                     for t in task:
                         tab_ans[t][1] += 1
                     tab_ans_all[1] += 1
 
+                else:
+                    # 判断为错误
+                    for t in task:
+                        tab_ans[t][1] += 1
+                    tab_ans_all[1] += 1
     tasks = sorted(list(set(list(tab_iou.keys()) + list(tab_iop.keys()) + list(tab_ans.keys()))))
 
     if cgbench_mode:
