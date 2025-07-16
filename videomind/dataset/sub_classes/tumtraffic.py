@@ -18,33 +18,6 @@ from torch.utils.data import Dataset
 from videomind.dataset.hybrid import DATASETS
 from videomind.utils.parser import parse_query, parse_question
 
-# ----------- task‑name mapping -------------------------------------------------
-# QA_TYPE_MAP = {
-#     "we_QA": "weather_QA",
-#     "pe_QA": "period_QA",
-#     "bu_QA": "Basic Understanding",
-#     "at_QA": "Attribution",
-#     "te_QA": "Temporal", #选择题
-#     "ca_QA": "Causal",
-#     "re_QA": "Rescue",
-#     "vi_de_QA": "Video Description", #这个并没有在json文件中出现
-#     "ex_QA": "Existence",
-#     "qc_QA": "Qualitative Count",
-#     "ms_QA": "Motion Status",
-#     "oc_QA": "Object Class",
-#     "ex_ms_QA": "Existence-Motion Status",
-#     "qc_ms_QA": "Qualitative Count-Motion Status",
-#     "cc_QA": "Class Comparison",
-#     "qcb_QA": "Qualitative Count by Class",
-#     "msc_QA": "Motion Status Comparison",
-#     "rp_QA": "Relative Position",
-#     "rp_ex_QA": "Relative Position-Existence",
-#     "rp_qc_QA": "Relative Position-Qualitative Count",
-#     "rp_wi_QA": "Relative Position-What Is",
-#     "ve_de_QA": "Vehicle Description",
-#     "spte_lo_QA": "Spatial Temporal Localization",
-# }
-
 # ----------- regex helpers -----------------------------------------------------
 # (cID, nf, x, y) —— 允许两侧有任意空白或方括号
 OBJ_PATTERN = re.compile(r"\(\s*(c\d+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)")
