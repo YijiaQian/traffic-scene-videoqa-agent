@@ -1,8 +1,9 @@
 #!/bin/bash
 
-set -e
+# set -e
 
-export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+# export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+export CUDA_VISIBLE_DEVICES=0
 export ASCEND_RT_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES
 export PYTHONPATH="./:$PYTHONPATH"
 
@@ -29,9 +30,35 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
         --model_ver_path $model_ver_path \
         --model_pla_path $model_pla_path \
         --chunk $CHUNKS \
+        --auto_rephrasing \
+        --auto_planning \
+        --style mcq \
+        --max_videos 10 \
         --index $IDX &
 done
 
 wait
 
-python videomind/eval/eval_auto.py $pred_path --dataset $dataset
+python /workspace/VideoMind/eval_tumtraf_new.py \
+    --prediction-path  /workspace/VideoMind/outputs_2b/tumtraffic_test/output.json\
+    --gt-path          /workspace/data/TUMTraf_ViedeoQAs_complete.json \
+    --qa-type-path     /workspace/data/QA_type.json
+
+ #python videomind/scripts/eval_tumtraf.py $pred_path --dataset $dataset
+
+# echo -e "\033[1;36mEvaluating:\033[0m $dataset ($split) on GPU $CUDA_VISIBLE_DEVICES"
+
+# CHUNKS=1
+# IDX=0
+
+# python videomind/eval/infer_auto.py \
+#     --dataset          "$dataset" \
+#     --split            "$split" \
+#     --pred_path        "$pred_path" \
+#     --model_gnd_path   "$model_gnd_path" \
+#     --model_ver_path   "$model_ver_path" \
+#     --model_pla_path   "$model_pla_path" \
+#     --chunk            "$CHUNKS" \
+#     --index            "$IDX"
+
+# python videomind/eval/eval_auto.py "$pred_path" --dataset "$dataset"
