@@ -16,7 +16,8 @@ from videomind.constants import IGNORE_INDEX
 from videomind.dataset.utils import preprocess, process_vision_info
 from videomind.utils.parser import parse_span
 
-DATASETS = nncore.Registry('datasets')
+DATASETS = nncore.Registry('datasets') #单一入口：所有子数据集都统一注册进 DATASETS，
+#调用方只要知道注册时用的名字（如 "charades_sta"），就可以通过 DATASETS.get(name) 拿到对应的类。
 
 
 class HybridDataset(Dataset):

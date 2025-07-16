@@ -25,7 +25,7 @@ from .vid_morp import VidMorpDataset
 from .videomme import VideoMMEDataset
 from .videoxum import VideoXumDataset
 from .youcook2 import YouCook2BiasDataset, YouCook2Dataset
-
+from .tumtraffic import TumTrafficDataset
 __all__ = [
     'ActivitynetCaptionsBiasDataset',
     'ActivitynetCaptionsDataset',
@@ -66,4 +66,5 @@ __all__ = [
     'VideoXumDataset',
     'YouCook2BiasDataset',
     'YouCook2Dataset',
+    'TumTrafficDataset',
 ]

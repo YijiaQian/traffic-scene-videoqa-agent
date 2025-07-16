@@ -7,7 +7,7 @@ from videomind.dataset.wrappers import GroundingDataset
 from videomind.utils.parser import parse_query
 
 
-@DATASETS.register(name='charades_sta')
+@DATASETS.register(name='charades_sta') #装饰器接收一个字符串（这里是 'charades_sta'），并将该字符串与被装饰的类关联起来，存入 nncore.Registry 内部的字典。
 class CharadesSTADataset(GroundingDataset):
 
     ANNO_PATH_TRAIN = 'data/charades_sta/charades_sta_train.txt'
