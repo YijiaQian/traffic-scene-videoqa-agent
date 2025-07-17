@@ -39,7 +39,7 @@ done
 
 wait
 
-python /workspace/VideoMind/eval_tumtraf_new.py \
+python /workspace/VideoMind/scripts/eval_tumtraf_new.py \
     --prediction-path  /workspace/VideoMind/outputs_2b/tumtraffic_test/output.json\
     --gt-path          /workspace/data/TUMTraf_ViedeoQAs_complete.json \
     --qa-type-path     /workspace/data/QA_type.json
