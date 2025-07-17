@@ -46,11 +46,14 @@ def build_memory_bank(video_path: str, mb_path: str):
             ids   = result.boxes.id.cpu().tolist()
             cls   = result.boxes.cls.cpu().tolist()
             xywhn  = result.boxes.xywhn.cpu().tolist()   # x,y,w,h (0-1)
-            for tid, c, (x, y, _, _) in zip(ids, cls, xywhn):
+            xyxyn  = result.boxes.xyxyn.cpu().tolist()   # norm xyxy,bbox
+            for tid, c, (x, y, w, h), (x1, y1, x2, y2) in zip(ids, cls, xywhn, xyxyn):
                 dets.append({
                     "id": int(tid),
                     "category": model.names[int(c)],
-                    "x": float(x), "y": float(y)
+                    "x": float(x), "y": float(y),
+                    "w": float(w), "h": float(h),
+                    "bbox": [float(x1), float(y1), float(x2), float(y2)],   # optional
                 })
         mb.update(frame_idx, dets)
         frame_idx += 1

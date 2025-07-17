@@ -56,6 +56,9 @@ class MemoryBank:
         for det in detections:
             alias_id = int(det["id"])
             x, y = float(det["x"]), float(det["y"])
+            w = float(det.get("w", 0.0))
+            h = float(det.get("h", 0.0))
+            bbox = det.get("bbox")  # norm xyxy if present
             cat = det["category"]
 
             # 若存在 alias 映射，取 global_id，否则默认为 alias 本身
@@ -87,6 +90,8 @@ class MemoryBank:
                 "time": frame_idx / self.fps,
                 "f_n": f_n, 
                 "x": x, "y": y,
+                "w": w, "h": h,
+                "bbox": bbox,
                 "speed": speed,
                 "direction": direction
             })
@@ -100,7 +105,8 @@ class MemoryBank:
             self.memory_by_time[frame_idx].append({
                 "id": gid,
                 "category": cat,
-                "x": x, "y": y
+                "x": x, "y": y,
+                "w": w, "h": h,
             })
 
         # 5) 关闭不在当前帧出现的 id 段
@@ -134,17 +140,30 @@ class MemoryBank:
         """
         frame = int(round(time_s * self.fps))
         objs = self.memory_by_time.get(frame, [])
-        # print("objs:", objs)
+        best_id = None
+        best_d2 = float('inf')
+
         for obj in objs:
             dx = obj["x"] - x
             dy = obj["y"] - y
-            if abs(dx) <= tol and abs(dy) <= tol:  # 先限定在 tol 方框内
-                d2 = dx * dx + dy * dy
-                if d2 < best_d2:
-                    best_d2 = d2
-                    best_id = obj["id"]
-        return best_id
 
+            # 如果有 w,h，使用半宽半高 gating（扩大 1.5x 以容错）
+            if "w" in obj and "h" in obj and obj["w"] > 0 and obj["h"] > 0:
+                half_w = obj["w"] * 0.75  # 1.5x bbox 容差
+                half_h = obj["h"] * 0.75
+                if abs(dx) > half_w or abs(dy) > half_h:
+                    continue
+            else:
+                # fallback: 固定 tol 方窗
+                if abs(dx) > tol or abs(dy) > tol:
+                    continue
+
+            d2 = dx * dx + dy * dy
+            if d2 < best_d2:
+                best_d2 = d2
+                best_id = obj["id"]
+
+        return best_id
     # ------------------------------------------------------------
     #  I/O
     # ------------------------------------------------------------
@@ -173,6 +192,8 @@ class MemoryBank:
                 "f_n": 0.0,
                 "x": 0.52,
                 "y": 0.87,
+                "w":0.2
+                "h":0.1
                 "speed": null,
                 "direction": null
                 },
@@ -182,6 +203,8 @@ class MemoryBank:
                 "f_n": 0.001001,
                 "x": 0.53,
                 "y": 0.88,
+                "w":0.2
+                "h":0.1
                 "speed": 1.2,
                 "direction": 0.785
                 }
@@ -191,7 +214,7 @@ class MemoryBank:
             "14": {
             "category": "truck",
             "trajectory": [
-                { "frame": 0, "time": 0.0, "f_n": 0.0, "x": 0.12, "y": 0.33, … },
+                { "frame": 0, "time": 0.0, "f_n": 0.0, "x": 0.12, "y": 0.33, "w":0.2, "h":0.1… },
                 // …
             ]
             }
