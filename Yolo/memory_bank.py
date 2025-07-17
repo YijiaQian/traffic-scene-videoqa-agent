@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from collections import defaultdict
 from typing import Dict, List, Tuple, Optional
-
+import math
 import numpy as np
 
 
@@ -126,19 +126,24 @@ class MemoryBank:
                               time_s: float,
                               x: float,
                               y: float,
-                              tol: float = 0.02) -> Optional[int]:
+                              tol: float = 0.1) -> Optional[int]:
         """
-        给定时间 & 位置，返回最近的 global_id。
-        位置误差用方框 ±tol 判断 (归一化坐标)。
-        搜索最近的
+        给定时间 & 位置，返回在同一帧中与 (x, y) 最接近的 global_id。
+        当前仍使用方框 ±tol (归一化坐标) 先筛选候选对象，再在候选中取欧氏距离最近者。
+        若没有对象落在该方框内，返回 None。
         """
         frame = int(round(time_s * self.fps))
         objs = self.memory_by_time.get(frame, [])
         # print("objs:", objs)
         for obj in objs:
-            if abs(obj["x"] - x) < tol and abs(obj["y"] - y) < tol:
-                return obj["id"]
-        return None
+            dx = obj["x"] - x
+            dy = obj["y"] - y
+            if abs(dx) <= tol and abs(dy) <= tol:  # 先限定在 tol 方框内
+                d2 = dx * dx + dy * dy
+                if d2 < best_d2:
+                    best_d2 = d2
+                    best_id = obj["id"]
+        return best_id
 
     # ------------------------------------------------------------
     #  I/O
