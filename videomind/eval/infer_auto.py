@@ -19,6 +19,7 @@ from Yolo.utils_memory import get_mb
 import re
 from Yolo.annotate_video_segment import annotate_video_segment
 from tools.localizer import locate_first_last
+from Yolo.extract_crops import extract_object_crops
 # video2mb = {}                          # 缓存
 
 # ---------- 正则：抽 (c??, f_n, x, y) ----------
@@ -44,6 +45,15 @@ TUPLE_GUIDE = (
     "centre located at 41 % width and 7 % height.\n"
 )
 
+OBJ_LEVEL_PATTERNS = (
+    'which category', 'what category', 'what is the category',
+    'what is the class', 'what color', 'what colour', 'describe'
+)
+
+def is_object_level_question(q: str) -> bool:
+    ql = q.lower()
+    return any(p in ql for p in OBJ_LEVEL_PATTERNS) or bool(find_tuples(q))
+    
 def is_first_last_query(q: str) -> bool:
     """
     判断问题是否在问“首帧 / 末帧的标准化时空定位”。
@@ -87,6 +97,8 @@ def parse_args():
     parser.add_argument('--index', type=int, default=0)
     parser.add_argument('--max_videos', type=int, default=0, # 0 = 不限制
                         help='Only evaluate samples from the first N unique videos')
+    parser.add_argument('--enable_object_crops', action='store_true',
++                       help='Use MemoryBank object crops for object-level QA when Planner requests or heuristics detect.')
     args = parser.parse_args()
     return args
 
@@ -348,22 +360,110 @@ if __name__ == '__main__':
 
             dump['planner_response'] = response
 
+            # try:
+            #     parsed = json.loads(response)
+            #     action = parsed[0] if isinstance(parsed, list) else parsed
+            #     if args.auto_rephrasing and action['type'].lower() == 'grounder' and action['value']:
+            #         query = action['value']
+            #         dump['planner_parsed_query'] = query
+            #     elif args.auto_planning and action['type'].lower() == 'answerer': #如果用户启用了自动规划，且 Planner 直接建议用 "answerer"（跳过 grounding），
+            #         do_grounding = False
+            # except Exception:
+            #     print('WARNING: Failed to parse planner response')
+
+
+            # action = {"type": "grounder"}
+            # # 控制裁剪
+            # planner_use_crops = False          # ← 是否启用 object_crop
+            # planner_crop_targets = None        # ← 指定 tuple 列表，如 ["c5","c23"]
+
+            # try:
+            #     acts = json.loads(response) if response.strip().startswith('[') else [json.loads(response)]
+            #     # 最后一个元素仍视为“主动作”，跟你原来逻辑保持一致
+            #     action = acts[-1]
+
+            #     for ac in acts:
+            #         t = ac.get('type', '').lower()
+            #         if is_first_last and t != 'localizer':
+            #             # ⑧ 强兜底：题型判定为 first/last 但没选 localizer
+            #             action = {"type":"localizer","value":question}
+            #         # —— re‑phrasing：改 Grounder 查询 —— 
+            #         elif args.auto_rephrasing and t == 'grounder' and ac.get('value'):
+            #             query = ac['value']
+            #             dump['planner_parsed_query'] = query
+
+            #         # —— auto‑planning：直接跳过 Grounder —— 
+            #         elif args.auto_planning and t == 'answerer':
+            #             do_grounding = False
+            #             if ac.get('use_crops', False):
+            #                 planner_use_crops = True
+            #                 planner_crop_targets = ac.get('targets')
+
+            #         # —— tool_call: object_crop —— 
+            #         elif t == 'tool_call' and ac.get('tool', '').lower() == 'object_crop':
+            #             planner_use_crops = True
+            #             planner_crop_targets = ac.get('targets')
+
+            # except Exception:
+            #     print('WARNING: Failed to parse planner response JSON')
+            use_grounder = use_verifier = use_answerer = False
+            action = {"type": "grounder"}     # 统一默认主动作，防掉 NameError
+            planner_use_crops = False
+            planner_crop_targets = None # ["(c5,0.32,...)"]
+            has_loc_tool = False          # 记录是否已有 localizer tool_call
             try:
-                parsed = json.loads(response)
-                action = parsed[0] if isinstance(parsed, list) else parsed
-                if args.auto_rephrasing and action['type'].lower() == 'grounder' and action['value']:
-                    query = action['value']
-                    dump['planner_parsed_query'] = query
-                elif args.auto_planning and action['type'].lower() == 'answerer': #如果用户启用了自动规划，且 Planner 直接建议用 "answerer"（跳过 grounding），
-                    do_grounding = False
-            except Exception:
-                print('WARNING: Failed to parse planner response')
+                acts = json.loads(response)
+                if not isinstance(acts, list):
+                    acts = [acts]
 
-            if is_first_last and action['type'].lower() != 'localizer':
-                # ⑧ 强兜底：题型判定为 first/last 但没选 localizer
-                action = {"type":"localizer","value":question}
+                for ac in acts:
+                    t = ac.get('type', '').lower()
 
-        if action['type'].lower() == 'localizer':
+                    # 强兜底：如果是 first/last 问题却没选 localizer
+                    # if is_first_last:
+                    #     action =  {"type":"tool_call","tool":"localizer","value":ac.get("value")}
+                    #     break
+
+                    if t == 'grounder':
+                        use_grounder = True
+                        if args.auto_rephrasing and ac.get('value'):
+                            query = ac['value']
+                            dump['planner_parsed_query'] = query
+
+                    elif t == 'verifier':
+                        use_verifier = True
+
+                    elif t == 'answerer':
+                        use_answerer = True
+                        if ac.get('use_crops', False):
+                            planner_use_crops = True
+                            planner_crop_targets = ac.get('value')
+
+                    elif t == 'tool_call' and ac.get('tool', '').lower() == 'object_crop':
+                        planner_use_crops = True
+                        targets = ac.get('value')
+                        planner_crop_targets = targets if isinstance(targets, list) else [targets]
+
+                    elif t == 'tool_call' and ac.get('tool', '').lower() == 'localizer':
+                        has_loc_tool = True
+                        action = ac                # 作为主动作
+                        use_grounder = use_verifier = use_answerer = False
+                        break                      # 终止：后面动作忽略
+
+            except Exception as e:
+                print('WARNING: Failed to parse planner response JSON:', e)
+            # 如果题型是 first/last，但 Planner 没给 localizer 工具 → 自动替换
+            if is_first_last and not has_loc_tool:
+                tuples_in_q = find_tuples(question)
+                tpl_str = "({}, {}, {}, {})".format(*tuples_in_q[0]) if tuples_in_q else ""
+                action = {"type":"tool_call","tool":"localizer","value": tpl_str}
+                use_grounder = use_verifier = use_answerer = False               
+            if not use_grounder:
+                do_grounding = False
+            if not use_answerer:
+                do_answering = False
+
+        if (action['type'].lower() == 'tool_call') and (action["tool"].lower() == 'localizer'):
             # 1. 拿到题面里第一个四元组
             tpl = find_tuples(action['value'])[0] or find_tuples(question)[0]  # 保证 len==1
             result = locate_first_last(video_path, tpl, duration,
@@ -589,6 +689,48 @@ if __name__ == '__main__':
                     video_path, [s, e], mb_segments, fps_target=2.0, out_dir=out_dir, prefix="demo"
                 )
 
+            # -------- decide & extract object crops --------
+            tuple_dict = {}                      # alias -> [ (f_n,x,y) , ... ]
+            if args.enable_object_crops and planner_use_crops and mb_segments:
+                # 1) 解析 Planner 给的 tuple 字符串
+                if planner_crop_targets:
+                    for tup_str in planner_crop_targets:       # "(c5, 0.32, 0.41, 0.07)"
+                        m = TUPLE_PAT.search(tup_str)
+                        if not m:                 # 容错：Planner 格式错就跳过
+                            continue
+                        alias, f_n, x, y = m.groups()
+                        if alias is None:         # 没写 c?? 就跳过
+                            continue
+                        alias_id = int(alias)
+                        tuple_dict.setdefault(alias_id, []).append((float(f_n), float(x), float(y)))
+            
+                # 2) 若 Planner 没给 targets，但问题本身是 object-level → 全部 tuple
+                elif is_object_level_question(question):
+                    for alias, f_n, x, y in tuple_list:
+                        if alias:
+                            tuple_dict.setdefault(int(alias), []).append((f_n, x, y))
+            
+                # 3) 过滤 MemoryBank 片段，只留 Planner 指定 alias
+                sel_mb_segments = mb_segments
+                if tuple_dict:
+                    sel_mb_segments = [seg for seg in mb_segments
+                                    if seg.get('alias') and int(seg['alias']) in tuple_dict]
+            
+                crops_info = []
+                if sel_mb_segments:
+                    crop_dir = nncore.join('/workspace/VideoMind/outputs_2b/outputs_crops',
+                                            nncore.basename(video_path).rsplit('.',1)[0])
+                    crops_info = extract_object_crops(
+                        video_path=video_path,
+                        mb_segments=sel_mb_segments,
+                        out_dir=crop_dir,
+                        prefix=f'{i}',
+                        tuple_targets=tuple_dict or None      # None 允许仅最大面积帧
+                    )
+                    dump['object_crops'] = crops_info
+            else:
+                crops_info = []     
+
             # ② 拼 prompt
             prompt_with_note = extra_note + prompt
             if used_video_path != video_path:      # 说明做过裁剪
@@ -599,7 +741,14 @@ if __name__ == '__main__':
             messages = [
             {
                 "role": "system",
-                "content": "You are a helpful assistant.\n" + TUPLE_GUIDE   # ★ 插入
+                "content": (
+                    "You are a helpful assistant.\n"
+                    "When close‑up images are provided, and the question asks about an "
+                    "object’s category, whether two objects belong to the same category, "
+                    "or a description of key details of the object, you MUST prioritise the image(s); "
+                    "use the accompanying video only as auxiliary context.\n"
+                    + TUPLE_GUIDE
+                )
             },    
             {
                 'role':
@@ -617,7 +766,8 @@ if __name__ == '__main__':
                 }, {
                     'type': 'text',
                     'text': prompt_with_note
-                }]
+                }] + ([{"type":"image","image":ci["path"]} for ci in crops_info[:4]]
+              if crops_info else [])
             }]
 
             text = processor.apply_chat_template(messages, add_generation_prompt=True)
