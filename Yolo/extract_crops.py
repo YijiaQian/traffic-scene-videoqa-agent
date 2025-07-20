@@ -96,6 +96,7 @@ def extract_object_crops(
     pad_ratio: float = 0.15,
     max_side: int = 384,
     force_square: bool = False,
+    tuple_targets: Optional[Dict[int, List[Tuple[float,float,float]]]] = None,
 ):
     """
     从视频中裁剪 MemoryBank 轨迹对应对象的代表性静态图。
@@ -113,53 +114,79 @@ def extract_object_crops(
     cap = cv2.VideoCapture(video_path)
     W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    frame_cnt = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+    duration = frame_cnt / fps if fps > 0 else 0
     cap.release()
 
     results = []
+
     for idx, seg in enumerate(mb_segments):
         traj_list = seg['trajectory']
-        item = _select_repr_item(traj_list) #return the largest square of the box and the coresponding frame info
-        if item is None:
-            continue
+        alias = seg.get('alias')
+        gid   = seg['gid']
 
-        t = item.get('time')
-        fr = item.get('frame')
-        frame = _grab_frame(video_path, t_sec=t, frame_idx=fr) #image
-        if frame is None:
-            continue
+        # ---------- 需裁剪的 item 列表 ----------
+        items_to_crop = []
 
-        x1,y1,x2,y2 = _get_box_from_traj_item(item, W, H) #absolute value/pixel value
-        # pad
-        w = x2 - x1; h = y2 - y1
-        padw = int(w * pad_ratio); padh = int(h * pad_ratio)
-        x1 = max(0, x1-padw); y1 = max(0, y1-padh)
-        x2 = min(W, x2+padw); y2 = min(H, y2+padh)
+        # (1) 面积最大帧
+        rep_item = _select_repr_item(traj_list)
+        if rep_item:
+            items_to_crop.append( ("max", rep_item) ) #add tuple
 
-        if force_square:
-            side = max(x2-x1, y2-y1)
-            cx = (x1+x2)//2; cy = (y1+y2)//2
-            x1 = max(0, cx-side//2); y1 = max(0, cy-side//2)
-            x2 = min(W, x1+side);   y2 = min(H, y1+side)
+        # (2) 题面 tuple 指向帧
+        if tuple_targets and alias in tuple_targets:
+            for j, (f_n, _, _) in enumerate(tuple_targets[alias]):
+                # 目标时间
+                t_target = f_n * duration
+                # 轨迹里找 time 最近的项
+                best = min(traj_list, key=lambda it: abs(it.get("time", t_target) - t_target))
+                items_to_crop.append( (f"tuple-{j}", best) )
+                # 如果只想要一个 tuple 帧，把上行改成 `break`
 
-        crop = frame[y1:y2, x1:x2]
-        if crop.size == 0:
-            continue
+        # ---------- 抽帧裁剪 ----------
+        for tag, item in items_to_crop:
+            t = item.get('time')
+            fr = item.get('frame')
+            frame = _grab_frame(video_path, t_sec=t, frame_idx=fr)
+            if frame is None:
+                continue
 
-        # resize down
-        h0,w0 = crop.shape[:2]
-        scale = min(max_side/max(h0,w0), 1.0)
-        if scale != 1.0:
-            crop = cv2.resize(crop, (int(w0*scale), int(h0*scale)), interpolation=cv2.INTER_AREA)
+            x1,y1,x2,y2 = _get_box_from_traj_item(item, W, H)
 
-        out_path = osp.join(out_dir, f"{prefix}_gid{seg['gid']}_{idx}.png")
-        cv2.imwrite(out_path, crop)
+            # pad
+            w = x2 - x1; h = y2 - y1
+            padw = int(w * pad_ratio); padh = int(h * pad_ratio)
+            x1 = max(0, x1-padw); y1 = max(0, y1-padh)
+            x2 = min(W, x2+padw); y2 = min(H, y2+padh)
 
-        results.append({
-            "alias": seg.get('alias'),
-            "gid": seg['gid'],
-            "category": seg.get('category'),
-            "path": out_path,
-            "time": t,
-            "bbox": [x1,y1,x2,y2],
-        })
+            if force_square:
+                side = max(x2-x1, y2-y1)
+                cx = (x1+x2)//2; cy = (y1+y2)//2
+                x1 = max(0, cx-side//2); y1 = max(0, cy-side//2)
+                x2 = min(W, x1+side);   y2 = min(H, y1+side)
+
+            crop = frame[y1:y2, x1:x2]
+            if crop.size == 0:
+                continue
+
+            # resize ↓
+            h0,w0 = crop.shape[:2]
+            scale = min(max_side/max(h0,w0), 1.0)
+            if scale != 1.0:
+                crop = cv2.resize(crop,(int(w0*scale),int(h0*scale)),interpolation=cv2.INTER_AREA)
+
+            out_path = osp.join(out_dir, f"{prefix}_gid{gid}_{tag}.png")
+            cv2.imwrite(out_path, crop)
+
+            results.append({
+                "alias": alias,
+                "gid": gid,
+                "category": seg.get('category'),
+                "path": out_path,
+                "src": tag,          # 'max' or 'tuple‑i'
+                "time": t,
+                "bbox": [x1, y1, x2, y2],
+            })
+
     return results
