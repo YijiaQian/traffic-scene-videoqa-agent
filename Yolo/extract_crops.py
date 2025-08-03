@@ -30,6 +30,7 @@ def _get_box_from_traj_item(item: Dict[str, Any], W: int, H: int,
         x1, y1, x2, y2 = item['bbox']
         x1 = _norm_to_abs(x1, W); x2 = _norm_to_abs(x2, W)
         y1 = _norm_to_abs(y1, H); y2 = _norm_to_abs(y2, H)
+        print("use x1,y1,x2,y2 to crop")
         return x1, y1, x2, y2
 
     # 2) 中心 + 宽高
@@ -39,6 +40,7 @@ def _get_box_from_traj_item(item: Dict[str, Any], W: int, H: int,
             cx *= W; cy *= H; w *= W; h *= H
         x1 = int(cx - w/2); x2 = int(cx + w/2)
         y1 = int(cy - h/2); y2 = int(cy + h/2)
+        print("use 'x','y','w','h' to crop")
         return x1, y1, x2, y2
 
     # 3) 仅中心点 -> 用 fallback 百分比
@@ -48,6 +50,7 @@ def _get_box_from_traj_item(item: Dict[str, Any], W: int, H: int,
         side = int(min(W,H) * fallback_side_pct)
         x1 = cx - side//2; x2 = cx + side//2
         y1 = cy - side//2; y2 = cy + side//2
+        print("use only center to crop")
         return x1, y1, x2, y2
 
     raise KeyError("Trajectory item缺少足够的位置信息，无法裁剪。")
@@ -120,10 +123,11 @@ def extract_object_crops(
     cap.release()
 
     results = []
-
+    print("[extract] begin", out_dir, len(mb_segments))
     for idx, seg in enumerate(mb_segments):
         traj_list = seg['trajectory']
-        alias = seg.get('alias')
+        alias_raw = seg.get('alias')
+        alias = int(alias_raw) if alias_raw is not None else None   # ★ 加这一行替换原 alias
         gid   = seg['gid']
 
         # ---------- 需裁剪的 item 列表 ----------
