@@ -52,11 +52,15 @@ def annotate_video_segment(src_path : str,
         t += 1.0 / fps_target
 
     # ------------- 2. alias / gid → 颜色 -------------
+    # color_map = {
+    #     (info['alias'] or str(info['gid'])): _COLOR_POOL[i % len(_COLOR_POOL)]
+    #     for i, info in enumerate(mb_segments)
+    # }
     color_map = {
-        (info['alias'] or str(info['gid'])): _COLOR_POOL[i % len(_COLOR_POOL)]
+        # 把 info['alias'] 或 gid 转成 str 后加前缀 'c'
+        f"c{info['alias'] or info['gid']}": _COLOR_POOL[i % len(_COLOR_POOL)]
         for i, info in enumerate(mb_segments)
     }
-
     # ------------- 3. 输出文件名 -------------
     # if out_dir is None:
     #     import tempfile
@@ -102,13 +106,17 @@ def annotate_video_segment(src_path : str,
             break
         t_curr = fid / fps_src
         for key, color in color_map.items():
-            traj = next(s for s in mb_segments if (s['alias'] or str(s['gid'])) == key)['trajectory']
+            # traj = next(s for s in mb_segments if (s['alias'] or str(s['gid'])) == key)['trajectory']
+            traj = next(
+                s for s in mb_segments
+                if f"c{s['alias'] or s['gid']}" == key
+            )['trajectory']            
             nearest = min(traj, key=lambda p: abs(p['time'] - t_curr))
             if abs(nearest['time'] - t_curr) <= 0.5:
                 cx, cy = int(nearest['x']*W), int(nearest['y']*H)
-                cv2.circle(frame, (cx, cy), 10, color, -1)
-                cv2.putText(frame, key, (cx+12, cy-12),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+                cv2.circle(frame, (cx, cy), 5, color, -1)
+                cv2.putText(frame, key, (cx+8, cy-8),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
         writer.write(frame)
 
     cap.release(); writer.release()
@@ -116,8 +124,8 @@ def annotate_video_segment(src_path : str,
     avi_to_mp4_x264(raw_path, dst_path, fps_target)
     os.remove(raw_path)                           # 清理临时文件
     # ------------- 5. note 文本 -------------
-    note = "已在视频中高亮目标：\n"
+    note = "The targets have been highlighted in the video, and the ID in the tuple appearing in the questions below have been marked：\n"
     for key, color in color_map.items():
-        note += f"- {key} 用 RGB{color[::-1]} 点标注\n"
+        note += f"- {key} is labeled with RGB{color[::-1]} points.\n"
 
     return dst_path, note
