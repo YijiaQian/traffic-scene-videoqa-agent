@@ -125,7 +125,7 @@ class MemoryBank:
     #  查询阶段
     # ------------------------------------------------------------
     def get_trajectory(self, gid: int) -> Optional[Dict]:
-        """返回指定 global_id 的完整记录"""
+        """返回指定 global_id 的完整记录,直接从memory_by_id的字典中读取id对应的轨迹"""
         return self.memory_by_id.get(gid)
 
     def find_by_time_location(self,
