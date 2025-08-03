@@ -34,6 +34,7 @@ class TumTrafficDataset(Dataset):
     """TUM‑Traffic QA dataset wrapper (test split only)."""
 
     DATA_ROOT = "/workspace/data"
+    #JSON_FILE = "/workspace/data/test.json"
     JSON_FILE = "/workspace/data/TUMTraf_ViedeoQAs_complete.json"
     VIDEO_SUBDIR = "raw_videos"
 
