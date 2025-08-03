@@ -34,6 +34,7 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
         --auto_planning \
         --style mcq \
         --max_videos 10 \
+        --enable_object_crops \
         --index $IDX &
 done
 
@@ -43,6 +44,13 @@ python /workspace/VideoMind/scripts/eval_tumtraf_new.py \
     --prediction-path  /workspace/VideoMind/outputs_2b/tumtraffic_test/output.json\
     --gt-path          /workspace/data/TUMTraf_ViedeoQAs_complete.json \
     --qa-type-path     /workspace/data/QA_type.json
+
+# python /workspace/VideoMind/scripts/eval_tumtraf_new.py \
+#     --prediction-path  /workspace/VideoMind/outputs_2b/tumtraffic_test/output.json\
+#     --gt-path          /workspace/data/test.json \
+#     --qa-type-path     /workspace/data/QA_type.json
+
+
 
  #python videomind/scripts/eval_tumtraf.py $pred_path --dataset $dataset
 
