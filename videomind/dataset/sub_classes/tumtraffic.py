@@ -68,6 +68,8 @@ class TumTrafficDataset(Dataset):
                 "video_path": video_path,
                 "task": task_name,
                 "query": parse_query(question_raw),
+                "question_raw": question_raw,
+                "answer_raw": answer_raw,
             }
 
             # -------- object tuples extraction -------------------------------
