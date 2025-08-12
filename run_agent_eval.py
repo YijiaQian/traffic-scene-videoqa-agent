@@ -53,19 +53,6 @@ def main():
             video_path  = video,
             json_folder = args.json_folder
         )
-        # agent = VideoQAAgent(
-        #     video_path       = video,
-        #     json_folder      = "/workspace/VideoMind/memorybank",
-        #     base_model_path   = args.base_model,                     # ★ 必传
-        #     grounder_adapter  = args.grounder_adapter,               # ★
-        #     verifier_adapter  = args.verifier_adapter,               # ★   
-        #     device           = "cuda",
-        #     num_threads      = 1
-        # )
-        # 覆盖默认 adapter 路径
-        # agent.model.load_adapter(args.grounder_adapter, adapter_name='grounder', overwrite_adapters=True)
-        # agent.model.load_adapter(args.verifier_adapter, adapter_name='verifier', overwrite_adapters=True)
-        #agent.model.load_adapter(args.answerer_adapter, adapter_name='answerer', overwrite_adapters=True)
 
         plan, answer = agent.answer_question(question)
         dumps.append({
@@ -78,7 +65,6 @@ def main():
         })
         print(f"id: [{item['id']}], question: {question}, plan: {plan}, gt:{gt}, answer: {answer}")
 
-    # 保存结果
     out_path = os.path.join(args.output_dir, f"chunk_{args.index}.json")
     with open(out_path, 'w') as f:
         json.dump(dumps, f, ensure_ascii=False, indent=2)
