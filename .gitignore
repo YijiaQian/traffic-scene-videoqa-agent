@@ -20,3 +20,6 @@ ffmpeg-*-static/
 *.pt
 *.pth
 *.ckpt
+
+Yolo/*.onnx
+*.tar.xz

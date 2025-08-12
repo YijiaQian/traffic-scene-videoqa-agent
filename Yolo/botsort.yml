@@ -1,0 +1,26 @@
+# botsort.yaml — tuned for vehicles (works with Ultralytics YOLO model.track)
+tracker_type: botsort
+
+# --- Detection confidence gates (use YOLO's conf in code; here focus on tracking) ---
+
+# --- Association thresholds ---
+track_high_thresh: 0.30        # keep tracks when det conf is high
+track_low_thresh: 0.05         # allow short low-conf persistence
+new_track_thresh: 0.40         # start a new track only if det conf ≥ this
+
+match_thresh: 0.80             # IoU + appearance joint matching threshold
+track_buffer: 50               # how many frames a lost track is kept
+
+# --- Camera motion compensation (recommended for dashcam/handheld) ---
+gmc_method: sparseOptFlow      # None | sparseOptFlow | orb | ecc
+
+# --- ReID (critical to reduce ID switches) ---
+with_reid: True
+reid_weights: /workspace/VideoMind/Yolo/osnet_ain_x1_0_vehicle_reid.onnx   # ← put your pretrained vehicle ReID ONNX here
+proximity_thresh: 0.50         # geometric proximity gate
+appearance_thresh: 0.22        # appearance similarity gate (vehicles: 0.18–0.25; pedestrians: 0.25–0.30)
+
+# --- Misc (keep defaults unless you know why to change) ---
+max_age: 70
+cmc_max_distance: 0.7
+fuse_score: True
