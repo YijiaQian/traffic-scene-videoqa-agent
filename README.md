@@ -96,7 +96,7 @@ conda activate videoqa
 
 ---
 
-## 📌 Usage (Only when you download the **TUMTraffic-VideoQA** dataset)
+## 📌 Usage (Only after you have downloaded the **TUMTraffic-VideoQA** dataset)
 
 **Run inference**
 
