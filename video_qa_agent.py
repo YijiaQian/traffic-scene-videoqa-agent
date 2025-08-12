@@ -139,15 +139,15 @@ class VideoQAAgent:
         self.planner_prompt = PromptTemplate.from_template("{tool_desc}\nQuestion: {question}\nPlan:") 
 
     def fork_for_video(self, video_path, json_folder):
-        # 复制当前对象的浅拷贝（共享 model / processor / planner）
+        # Copy a shallow copy of the current object (share model / processor / planner)
         import copy
         new_agent = copy.copy(self)
-        # 换视频相关信息
+        # Update video-related information
         new_agent.video_path   = video_path
         new_agent.json_folder  = json_folder
         new_agent.duration     = get_duration(video_path, num_threads=self.num_threads)
         new_agent.memory_bank  = get_mb(video_path, json_folder)
-        # 清空上下文
+        # Clear context
         new_agent.context      = {}
         return new_agent    
 
@@ -158,7 +158,7 @@ class VideoQAAgent:
             SystemMessage(content=self.tool_description),
             HumanMessage(content=f"Question: {question}\nProvide a step-by-step plan in JSON.")
         ]
-        ai_msg    = self.planner_llm.invoke(messages)   # invoke 返回 AIMessage
+        ai_msg    = self.planner_llm.invoke(messages)   # invoke returns AIMessage
         plan_text = ai_msg.content.strip()
         try:
             plan = json.loads(plan_text)
