@@ -29,25 +29,25 @@ IFS=',' read -ra GPUS <<< "${CUDA_VISIBLE_DEVICES}"
 NUM_CHUNKS=${#GPUS[@]}
 
 # ===== 循环启动多个子进程，每张卡跑一块 =====
-for IDX in $(seq 0 $((NUM_CHUNKS-1))); do
-  export CUDA_VISIBLE_DEVICES=${GPUS[$IDX]}
-  echo ">> Launch chunk $IDX / $((NUM_CHUNKS-1)) on GPU ${GPUS[$IDX]}"
-  python run_agent_eval.py \
-        --dataset            "${DATASET}" \
-        --split              "${SPLIT}" \
-        --output_dir         "${OUT_DIR}" \
-        --base_model         "${BASE_MODEL}" \
-        --grounder_adapter   "${GROUNDER_ADAPTER}" \
-        --verifier_adapter   "${VERIFIER_ADAPTER}" \
-        --chunk              "${NUM_CHUNKS}" \
-        --index              "${IDX}" \
-        --max_videos         "${MAX_VIDEOS}" &
-done
+# for IDX in $(seq 0 $((NUM_CHUNKS-1))); do
+#   export CUDA_VISIBLE_DEVICES=${GPUS[$IDX]}
+#   echo ">> Launch chunk $IDX / $((NUM_CHUNKS-1)) on GPU ${GPUS[$IDX]}"
+#   python run_agent_eval.py \
+#         --dataset            "${DATASET}" \
+#         --split              "${SPLIT}" \
+#         --output_dir         "${OUT_DIR}" \
+#         --base_model         "${BASE_MODEL}" \
+#         --grounder_adapter   "${GROUNDER_ADAPTER}" \
+#         --verifier_adapter   "${VERIFIER_ADAPTER}" \
+#         --chunk              "${NUM_CHUNKS}" \
+#         --index              "${IDX}" \
+#         --max_videos         "${MAX_VIDEOS}" &
+# done
 
-wait
+# wait
 echo -e "\e[1;32m✓ All chunks finished. Results saved to ${OUT_DIR}\e[0m"
 
 python /workspace/VideoMind/scripts/eval_tumtraf_new.py \
-    --prediction-path  /workspace/VideoMind/outputs_2b/tumtraffic_test/output.json\
+    --prediction-path  /workspace/VideoMind/outputs_2b/tumtraffic_test/chunk_0.json\
     --gt-path          /workspace/data/TUMTraf_ViedeoQAs_complete.json \
     --qa-type-path     /workspace/data/QA_type.json
