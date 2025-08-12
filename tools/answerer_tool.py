@@ -32,7 +32,10 @@ def answerer_tool(agent, question):
     if used_video != agent.video_path:
         # 已裁剪, 相对起点变成 0
         s, e = 0, e - s
-
+    fps = 2.0                       # 若后面想改帧率，只用改这一行
+    duration_sec = e - s            # 片段秒数
+    nframes_guess = round(duration_sec * fps)
+    nframes_final = max(2, min(31, nframes_guess))   # 保证落在 [2, 31]
     # Construct system message based on available crops (close-up images)
     system_msg = "You are a helpful video QA assistant." + TUPLE_GUIDE
     if agent.context.get('crops'):
@@ -48,13 +51,15 @@ def answerer_tool(agent, question):
     if any(kw in q_lower for kw in desc_keywords) and "(" in question:
         system_msg += "\nFormat your answer by starting with the object's tuple followed by a description of its key visual features."
     # Build the multimodal input message for the Answerer
-    user_prompt = agent.content['note_text'] + question
+    
+    user_prompt = agent.context.get('note_text', '') + question
     user_content = [
         {"type": "video", "video": used_video,
          "video_start": s, "video_end": e,
          "num_threads": agent.num_threads,
+         "fps": 2.0,
          "min_pixels": 64 * 28 * 28, "max_pixels": 128 * 28 * 28,
-         "max_frames": 32, "fps": 2.0
+         "max_frames": 32
         },
         {"type": "text", "text": user_prompt}
     ]

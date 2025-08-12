@@ -21,8 +21,8 @@ def localizer_tool(agent, tuple):
     last_frame  = traj[-1]
     c_id = mb_segments[0]['alias'] or mb_segments[0]['gid']
     result = [
-        (f"c{c_id}", round(first_frame['frame_norm'], 2), round(first_frame['x'], 2), round(first_frame['y'], 2)),
-        (f"c{c_id}", round(last_frame['frame_norm'], 2),  round(last_frame['x'], 2),  round(last_frame['y'], 2))
+        (f"c{c_id}", round(first_frame['f_n'], 2), round(first_frame['x'], 2), round(first_frame['y'], 2)),
+        (f"c{c_id}", round(last_frame['f_n'], 2),  round(last_frame['x'], 2),  round(last_frame['y'], 2))
     ]
     # Format as string output matching expected answer format
     answer = f"[({result[0][0]}, {result[0][1]}, {result[0][2]}, {result[0][3]}), " \
