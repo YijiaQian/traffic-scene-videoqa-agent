@@ -1,4 +1,4 @@
-name: videomind
+name: videoqa
 channels:
   - conda-forge
   - defaults

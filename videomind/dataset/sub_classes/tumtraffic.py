@@ -19,10 +19,10 @@ from videomind.dataset.hybrid import DATASETS
 from videomind.utils.parser import parse_query, parse_question
 
 # ----------- regex helpers -----------------------------------------------------
-# (cID, nf, x, y) —— 允许两侧有任意空白或方括号
+# (cID, nf, x, y) —— allow arbitrary whitespace or brackets on both sides
 OBJ_PATTERN = re.compile(r"\(\s*(c\d+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)")
 
-# 选项：字母+点+空格+正文，正文允许大写，但不能跟下一选项模式冲突
+# Option: letter + dot + space + text, text allows uppercase, but must not conflict with next option pattern
 OPTION_PATTERN = re.compile(
     r"([A-Z])\.\s*([^A-Z](?:.*?[^A-Z])?)(?=\s+[A-Z]\.\s|$)",
     re.DOTALL,
@@ -41,9 +41,9 @@ class TumTrafficDataset(Dataset):
     @classmethod
     def load_annos(cls, split: str = "test") -> List[Dict[str, Any]]:
         if split != "test":
-            raise ValueError("TumTrafficDataset 只支持 test split")
+            raise ValueError("TumTrafficDataset only supports test split")
 
-        items = nncore.load(cls.JSON_FILE)  # list[dict]， cls.JSON_FILE 就是读取定义在类上的变量 JSON_FILE，而不是某个实例属性。用 cls 让方法既能用在基类，也能在子类里继承并自动拿到子类自己的 JSON_FILE
+        items = nncore.load(cls.JSON_FILE)  # list[dict], cls.JSON_FILE refers to the class variable JSON_FILE, not an instance attribute. Using cls allows the method to be used in the base class and inherited in subclasses, automatically getting the subclass's own JSON_FILE.
         annos: List[Dict[str, Any]] = []
 
         for item in items:
@@ -52,7 +52,7 @@ class TumTrafficDataset(Dataset):
             vid_name = item["video"]
             video_path = nncore.join(cls.DATA_ROOT, cls.VIDEO_SUBDIR, vid_name)
             qa_type = item["type"]
-            # task_name = QA_TYPE_MAP.get(qa_type, qa_type) #比如说Existence字段
+            # task_name = QA_TYPE_MAP.get(qa_type, qa_type) # e.g., Existence field
             task_name = qa_type
             # -------- conversation -------------------------------------------
             human_msgs = [c["value"] for c in item["conversations"] if c["from"] == "human"]
@@ -108,8 +108,8 @@ class TumTrafficDataset(Dataset):
                     m = re.match(r"^([A-Z])\.?\s*(.*)$", answer_raw)
                     if m:
                         letter, text = m.group(1), m.group(2).strip() or None
-                        anno["ans"] = letter #对于选择题的字母
-                        anno["answer"] = text if text else options[ord(letter) - 65] #选择题的选项
+                        anno["ans"] = letter # for MCQ answer letter
+                        anno["answer"] = text if text else options[ord(letter) - 65] # MCQ option text
                     else:
                         anno["answer"] = answer_raw
             else:
