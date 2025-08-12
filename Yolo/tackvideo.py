@@ -7,7 +7,8 @@ SRC_VIDEO = "video.mp4"
 DST_VIDEO = "video_annot.mp4"
 INDEX_JSON = "id_index.json"
 MODEL_WEIGHTS = "yolo11m.pt"
-TRACKER_CFG = "bytetrack.yaml"   # 推荐，见下文
+#TRACKER_CFG = "bytetrack.yaml"   # 推荐，见下文
+TRACKER_CFG = "/workspace/VideoMind/Yolo/botsort.yml" 
 FPS_OVERRIDE = None              # 若需将标注视频输出为固定帧率，可在此指定
 # --------------------------
 
