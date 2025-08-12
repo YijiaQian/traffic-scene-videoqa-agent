@@ -94,7 +94,7 @@ class VideoQAAgent:
             "\n"
             "there are only 4 types of questions and 4 corresponding tool chains"
             "──────────────  EXAMPLES (follow strictly)  ──────────────\n"
-            "# Q1 – object description or class\n"
+            "# Q1 – object description \n"
             "Question: What are the main visual characteristics of (c14, 0.5, 0.09, 0.23)?\n"
             "Plan:\n"
             "[\n"
@@ -103,7 +103,16 @@ class VideoQAAgent:
             "  {\"tool\":\"Answerer\",  \"args\":{\"question\":\"What are the main visual characteristics of (c14, 0.5, 0.09, 0.23)?\"}}\n"
             "]\n"
             "\n"
-            "# Q2 – questions without tuples\n"
+            "# Q2 – specific class identification or comparison of 2 classes \n"
+            "Question: What is the specific class of [(c10, 0.05, 0.97, 0.34), (c10, 0.22, 0.07, 0.18)]? Please select the correct answer from the following options: A. c10 is a truck B. c10 is a car C. c10 is a bicycle D. c10 is a pedestrian\n"
+            "Plan:\n"
+            "[\n"
+            "  {\"tool\": \"MemoryBank\", \"args\": {\"tuples\": [\"(c10, 0.05, 0.97, 0.34)\", \"(c10, 0.22, 0.07, 0.18)\"]}},\n"
+            "  {\"tool\":\"ObjectCrop\", \"args\":{\"object_ids\":[\"c10\"]}},\n"
+            "  {\"tool\": \"Answerer\", \"args\": {\"question\": \"What is the specific class of [(c10, 0.05, 0.97, 0.34), (c10, 0.22, 0.07, 0.18)]? Please select the correct answer from the following options: A. c10 is a truck B. c10 is a car C. c10 is a bicycle D. c10 is a pedestrian\"}}\n"
+            "]\n"
+            "\n"
+            "# Q3 – questions without tuples\n"
             "Question: How many cars are in the video?\n"
             "Plan:\n"
             "[\n"
@@ -112,14 +121,14 @@ class VideoQAAgent:
             "  {\"tool\":\"Answerer\", \"args\":{\"question\":\"How many cars are in the video?\"}}\n"
             "]\n"
             "\n"
-            "# Q3 – first & last frame spatial temporal localisation\n"
+            "# Q4 – first & last frame spatial temporal localisation\n"
             "Question: Can you find [(c18, 0.86, 0.85, 0.43)] in the traffic video and provide the standardized spatiotemporal localization for both the first and last frames it appears in?\n"
             "Plan:\n"
             "[\n"
             "{\"tool\":\"MemoryBank\", \"args\":{\"tuples\":[\"(c18, 0.86, 0.85, 0.43)\"]}},\n"
             "  {\"tool\":\"Localizer\", \"args\":{\"tuple\":\"(c18, 0.86, 0.85, 0.43)\"}}\n"
             "]\n"
-            "# Q4 - other questions with tuples"
+            "# Q5 - other questions with tuples"
             "Question: How many times does [(c18, 0.86, 0.85, 0.43)] appear in the video?\n"
             "Plan:\n"
             "[\n"
@@ -200,23 +209,3 @@ class VideoQAAgent:
         plan = self.plan(question)
         answer = self.execute_plan(plan)
         return plan,answer
-
-    # def annotate_segment(self, segment, mb_segments):
-    #     """
-    #     Optional: Highlight the given object trajectories on the video segment for better visual input to Answerer.
-    #     Returns the path to the annotated video clip, or None if annotation failed.
-    #     """
-    #     from Yolo.annotate_video_segment import annotate_video_segment
-    #     s, e = segment
-    #     # Create an annotated clip (with bounding boxes) for the segment
-    #     out_path = annotate_video_segment(self.video_path, [s, e], mb_segments, fps_target=2.0)
-    #     return out_path
-
-# Example usage
-if __name__ == "__main__":
-    agent = VideoQAAgent(video_path="sample_video.mp4", json_folder="/path/to/memorybank/jsons")
-    question = "What are the main visual characteristics of (c14, 0.5, 0.09, 0.23)?"
-    plan = agent.plan(question)
-    print("Generated Plan:", plan)
-    answer = agent.execute_plan(plan)
-    print("Final Answer:", answer)
