@@ -6,8 +6,8 @@ def locate_first_last(video_path: str,
                       duration: float,
                       json_folder: str):
     """
-    根据题面给出的 (c?, f_n, x, y) 返回
-    [(c, 0, x0, y0), (c, 1, x1, y1)] ；失败返回 None
+    Given (c?, f_n, x, y) from the question, return
+    [(c, 0, x0, y0), (c, 1, x1, y1)] ; return None if failed
     """
     alias_c, f_n, x_mid, y_mid = tuple_info
     mb = get_mb(video_path, json_folder)

@@ -154,8 +154,8 @@ def smart_nframes(
         nframes = total_frames / video_fps * fps
         nframes = min(max(nframes, min_frames), max_frames)
         nframes = round_by_factor(nframes, FRAME_FACTOR)
-    if not (FRAME_FACTOR <= nframes and nframes <= total_frames):
-        raise ValueError(f"nframes should in interval [{FRAME_FACTOR}, {total_frames}], but got {nframes}.")
+    upper = floor_by_factor(total_frames, FRAME_FACTOR)
+    nframes = max(FRAME_FACTOR, min(int(nframes), upper))
     return nframes
 
 
