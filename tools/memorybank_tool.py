@@ -48,13 +48,12 @@ def memorybank_tool(agent, tuples):
         })
     # Store memory bank results in agent context
     agent.context['mb_segments'] = mb_segments
-    # 若没找到任何 object，直接返回
     if not mb_segments:
         agent.context['segment']         = [0, duration]
         agent.context['used_video_path'] = video_path
         return "MemoryBank: No object found"
 
-    # -------- 1) 求并集片段 ----------
+    # -------- 1) Calculate the union segment ----------
     seg_start = min(s['segment'][0] for s in mb_segments)
     seg_end   = max(s['segment'][1] for s in mb_segments)
     MIN_LEN   = getattr(agent, "MIN_SEG_LEN", 16)
@@ -65,23 +64,23 @@ def memorybank_tool(agent, tuples):
     combined_seg = [seg_start, seg_end]
     agent.context['segment'] = combined_seg
 
-    # -------- 2) 调用 annotate_video_segment ----------
-    # 会自动裁剪 [s,e] 并在所有 mb_segments 上画框
+    # -------- 2) Call annotate_video_segment ----------
+    # Will automatically crop [s,e] and draw boxes on all mb_segments
     annotated_path, note_text = annotate_video_segment(
         video_path,
         combined_seg,
         mb_segments,
-        fps_target=2.0,          # 你原来默认值
-        out_dir="/workspace/VideoMind/outputs_2b/tum_traffic_annotatedvideos" # 可改
+        fps_target=2.0,          # your original default value
+        out_dir="/workspace/VideoMind/outputs_2b/tum_traffic_annotatedvideos" # can be changed
     )
     agent.context['used_video_path'] = annotated_path
     agent.context['note_text']      = note_text  
-    # -------- 3) 重新计算 tuple 中的 f_n' ----------
+    # -------- 3) Recalculate f_n' in the tuple ----------
     span_len = combined_seg[1] - combined_seg[0]
     tuple_map = {}
     for item in mb_segments:
         alias_or_gid = item['alias'] if item['alias'] is not None else item['gid']
-        first = item['trajectory'][0]          # 首次出现
+        first = item['trajectory'][0]          # first appearance
         t_abs = first['time']
         f_new = round((t_abs - seg_start) / span_len, 3)
         x_new = round(first['x'], 3)

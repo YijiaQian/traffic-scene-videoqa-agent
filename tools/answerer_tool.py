@@ -30,12 +30,12 @@ def answerer_tool(agent, question):
     s, e = segment
     # If MemoryBank was used, optionally highlight tracked objects in the video segment for better visual input
     if used_video != agent.video_path:
-        # 已裁剪, 相对起点变成 0
+        # Already cropped, the relative start point becomes 0
         s, e = 0, e - s
-    fps = 2.0                       # 若后面想改帧率，只用改这一行
-    duration_sec = e - s            # 片段秒数
+    fps = 2.0                       # If you want to change the frame rate later, just change this line
+    duration_sec = e - s            # Segment duration in seconds
     nframes_guess = round(duration_sec * fps)
-    nframes_final = max(2, min(31, nframes_guess))   # 保证落在 [2, 31]
+    nframes_final = max(2, min(31, nframes_guess))   # Ensure it falls within [2, 31]
     # Construct system message based on available crops (close-up images)
     system_msg = "You are a helpful video QA assistant." + TUPLE_GUIDE
     if agent.context.get('crops'):
@@ -90,7 +90,7 @@ def answerer_tool(agent, question):
     #     if match:
     #         raw_answer = match.group(1)
     # agent.context['answer'] = raw_answer
-    # ---------- F. 二次格式化 ----------
+    # ---------- F. Secondary formatting ----------
     final_answer = postprocess_with_gpt(agent, question, raw_answer)
 
     agent.context['answer'] = final_answer
@@ -98,7 +98,7 @@ def answerer_tool(agent, question):
 
 def postprocess_with_gpt(agent, question: str, raw: str) -> str:
     """
-    让 GPT-4o-mini 按规则把 Answerer 的输出重新格式化。
+    Let GPT-4o-mini reformat the output of the Answerer according to the rules.
     """
     sys = SystemMessage(content=
         "You are a strict answer formatter.\n"
