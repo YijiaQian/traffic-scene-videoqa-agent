@@ -8,7 +8,7 @@ set -e
 ################ User Configurable Area ################
 export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}   # Multiple GPUs separated by commas
 export PYTHONPATH="./:$PYTHONPATH"
-export OPENAI_API_KEY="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"
+export OPENAI_API_KEY=""
 
 BASE_MODEL="model_zoo/VideoMind-2B"                     # Base model
 GROUNDER_ADAPTER="${BASE_MODEL}/grounder"               # LoRA directory
